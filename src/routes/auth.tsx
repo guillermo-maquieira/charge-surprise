@@ -122,7 +122,7 @@ function AuthPage() {
                 type="password"
                 autoComplete={mode === "sign-in" ? "current-password" : "new-password"}
                 required
-                minLength={8}
+                {...(mode === "sign-up" ? { minLength: 6 } : {})}
                 value={password}
                 onChange={(event) => setPassword(event.target.value)}
               />
