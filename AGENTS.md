@@ -28,3 +28,13 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Project rules
+
+- Push sending is a server function (`src/lib/push.functions.ts`, helper in `push.server.ts`), not a
+  Supabase Edge Function, and uses a WebCrypto web-push library. Why: this stack's server runs on
+  Workers, where edge functions are unused and the Node `web-push` package does not work.
+- Pages behind sign-in live under `src/routes/_authenticated/` (client-rendered, `ssr: false`) and
+  read data with the browser Supabase client under RLS. Why: the session is stored in the browser.
+- The only service worker is `public/push-sw.js`, registered when the user enables notifications;
+  it must not cache or handle fetches. Why: app-shell caching breaks previews.
