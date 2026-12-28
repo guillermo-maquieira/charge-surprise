@@ -1,4 +1,3 @@
-import { useEffect } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, Link, Outlet, redirect, useNavigate } from "@tanstack/react-router";
 import { LogOut } from "lucide-react";
@@ -11,8 +10,8 @@ import { disablePush } from "@/lib/push-client";
 export const Route = createFileRoute("/_authenticated")({
   ssr: false,
   beforeLoad: async ({ location }) => {
-    const { data } = await supabase.auth.getSession();
-    const user = data.session?.user;
+    const { data } = await supabase.auth.getUser();
+    const user = data.user;
     if (!user) throw redirect({ to: "/auth", search: { redirect: location.href } });
     return { user: { id: user.id, email: user.email ?? "" } };
   },
@@ -30,20 +29,13 @@ function AppLayout() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
 
-  useEffect(() => {
-    const { data } = supabase.auth.onAuthStateChange((event) => {
-      if (event === "SIGNED_OUT") {
-        queryClient.clear();
-        void navigate({ to: "/auth" });
-      }
-    });
-    return () => data.subscription.unsubscribe();
-  }, [navigate, queryClient]);
-
   const signOut = async () => {
     // Stop this device's notifications so the next person here does not receive them.
     await disablePush().catch(() => undefined);
+    await queryClient.cancelQueries();
+    queryClient.clear();
     await supabase.auth.signOut();
+    void navigate({ to: "/auth", replace: true });
   };
 
   return (
